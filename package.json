@@ -1,0 +1,32 @@
+{
+  "name": "dianping-mcp",
+  "version": "1.0.0",
+  "description": "English-friendly Dianping (大众点评) remote MCP server & web finder for Vercel (Claude, Gemini, Antigravity)",
+  "type": "module",
+  "main": "./lib/mcp-server.js",
+  "bin": {
+    "dianping-mcp": "./bin/stdio.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node --check api/*.js lib/*.js bin/*.js test/*.js",
+    "dev": "node bin/http-dev.js",
+    "stdio": "node bin/stdio.js"
+  },
+  "keywords": [
+    "dianping",
+    "mcp",
+    "model-context-protocol",
+    "vercel",
+    "china-travel",
+    "restaurants"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
+  }
+}

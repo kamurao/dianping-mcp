@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dianping Explorer — English Search &amp; MCP Gateway</title>
+    <style>
+      :root {
+        --bg: #f6f4f0;
+        --card: #ffffff;
+        --ink: #17191c;
+        --muted: #5c6370;
+        --border: #e6e2da;
+        --accent: #ff6624;
+        --accent-dark: #e04d0e;
+        --accent-soft: #fff2eb;
+        --green: #15803d;
+        --green-soft: #dcfce7;
+        --amber: #b45309;
+        --amber-soft: #fef3c7;
+        --red: #b91c1c;
+        --red-soft: #fee2e2;
+        --shadow: 0 2px 12px rgba(23, 25, 28, 0.06);
+        --radius: 14px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans SC", sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.5;
+      }
+
+      .wrap {
+        max-width: 940px;
+        margin: 0 auto;
+        padding: 18px 16px 64px;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .logo {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #ff7a33, #f04810);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 18px;
+        box-shadow: 0 3px 10px rgba(240, 72, 16, 0.25);
+      }
+
+      h1 {
+        font-size: 1.25rem;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+
+      .subtitle {
+        margin: 0;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .status-pill {
+        font-size: 0.8rem;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--muted);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #9ca3af;
+      }
+
+      .dot.ok {
+        background: #16a34a;
+      }
+
+      .dot.warn {
+        background: #f59e0b;
+      }
+
+      .banner {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--accent);
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 16px;
+        font-size: 0.88rem;
+      }
+
+      .banner code {
+        background: #f2efe9;
+        padding: 2px 6px;
+        border-radius: 5px;
+        font-size: 0.82rem;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .tab-btn {
+        flex: 1;
+        padding: 11px 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--card);
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .tab-btn.active {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+        box-shadow: 0 3px 10px rgba(255, 102, 36, 0.22);
+      }
+
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+        box-shadow: var(--shadow);
+        margin-bottom: 18px;
+      }
+
+      .grid-form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .full {
+        grid-column: 1 / -1;
+      }
+
+      @media (max-width: 640px) {
+        .grid-form {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      label {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        font-size: 0.95rem;
+        font-family: inherit;
+        background: #fcfbf9;
+        color: var(--ink);
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        outline: 2px solid rgba(255, 102, 36, 0.25);
+        border-color: var(--accent);
+        background: #fff;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+      }
+
+      .chip {
+        border: 1px solid var(--border);
+        background: #faf8f4;
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 5px 11px;
+        font-size: 0.82rem;
+        cursor: pointer;
+      }
+
+      .chip:hover {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .actions-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+        align-items: center;
+      }
+
+      .btn {
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--ink);
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.92rem;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .btn.primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+
+      .btn.primary:hover {
+        background: var(--accent-dark);
+      }
+
+      .btn.small {
+        padding: 6px 10px;
+        font-size: 0.8rem;
+        border-radius: 8px;
+      }
+
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+
+      .meta-bar {
+        font-size: 0.84rem;
+        color: var(--muted);
+        margin-bottom: 12px;
+      }
+
+      .cards {
+        display: grid;
+        gap: 14px;
+      }
+
+      .place-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 15px;
+        box-shadow: var(--shadow);
+        display: grid;
+        gap: 10px;
+      }
+
+      .card-top {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+      }
+
+      .thumb {
+        width: 82px;
+        height: 82px;
+        border-radius: 10px;
+        object-fit: cover;
+        background: #efeae2;
+        flex-shrink: 0;
+      }
+
+      .card-title-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .place-name {
+        font-size: 1.08rem;
+        font-weight: 700;
+        margin: 0;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 600;
+      }
+
+      .pill.rating {
+        background: var(--accent-soft);
+        color: var(--accent-dark);
+      }
+
+      .pill.open {
+        background: var(--green-soft);
+        color: var(--green);
+      }
+
+      .pill.closed {
+        background: var(--red-soft);
+        color: var(--red);
+      }
+
+      .pill.warn {
+        background: var(--amber-soft);
+        color: var(--amber);
+      }
+
+      .pill.rank {
+        background: #eef2ff;
+        color: #3730a3;
+      }
+
+      .subline {
+        font-size: 0.86rem;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+
+      .dishes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .dish-tag {
+        border: 1px solid var(--border);
+        background: #faf8f4;
+        border-radius: 8px;
+        padding: 4px 9px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        color: var(--ink);
+      }
+
+      .dish-tag:hover {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .links-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-top: 4px;
+      }
+
+      .hint {
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .mcp-box {
+        margin-top: 24px;
+        padding: 14px;
+        border-radius: var(--radius);
+        border: 1px dashed var(--border);
+        background: #fcfbf8;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .mcp-url {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-top: 6px;
+      }
+
+      .mcp-url code {
+        background: #efeae1;
+        padding: 5px 9px;
+        border-radius: 7px;
+        color: var(--ink);
+        word-break: break-all;
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #17191c;
+        color: #fff;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 0.84rem;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+        z-index: 50;
+      }
+
+      .toast.show {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="brand">
+          <div class="logo">评</div>
+          <div>
+            <h1>Dianping Explorer</h1>
+            <p class="subtitle">English search, ratings, must-order dishes &amp; map links powered by live Dianping data</p>
+          </div>
+        </div>
+        <div id="statusPill" class="status-pill">
+          <span id="statusDot" class="dot"></span>
+          <span id="statusText">Checking server...</span>
+        </div>
+      </header>
+
+      <div id="authBanner" class="banner hidden">
+        <strong>Access Token Required:</strong> Enter your <code>MCP_AUTH_TOKEN</code> to use search and link lookup.
+        <div class="actions-row" style="margin-top: 8px">
+          <input id="tokenInput" type="password" placeholder="Paste MCP_AUTH_TOKEN..." style="max-width: 280px" />
+          <button id="saveTokenBtn" class="btn primary small" type="button">Save Token</button>
+        </div>
+      </div>
+
+      <div id="configBanner" class="banner hidden">
+        <strong>Search API key not configured yet:</strong> Add a free <code>SERPER_API_KEY</code> (2,500 free queries at
+        serper.dev) or <code>TAVILY_API_KEY</code> in Vercel Environment Variables to unlock keyword search.
+        <strong>Inspect Dianping Link</strong> below works immediately with zero keys!
+      </div>
+
+      <div class="tabs">
+        <button id="tabSearchBtn" class="tab-btn active" type="button">Search Places</button>
+        <button id="tabInspectBtn" class="tab-btn" type="button">Inspect Dianping Link</button>
+      </div>
+
+      <!-- Search Tab -->
+      <section id="searchPanel" class="panel">
+        <form id="searchForm" class="grid-form">
+          <div class="full">
+            <label for="queryInput">What are you looking for? (English or Chinese)</label>
+            <input
+              id="queryInput"
+              type="text"
+              placeholder="e.g., hotpot, dim sum, specialty coffee, vintage shopping, foot massage..."
+              required
+            />
+          </div>
+          <div>
+            <label for="citySelect">City</label>
+            <select id="citySelect">
+              <option value="Shanghai">Shanghai (上海)</option>
+              <option value="Beijing">Beijing (北京)</option>
+              <option value="Chengdu">Chengdu (成都)</option>
+              <option value="Shenzhen">Shenzhen (深圳)</option>
+              <option value="Guangzhou">Guangzhou (广州)</option>
+              <option value="Hangzhou">Hangzhou (杭州)</option>
+              <option value="Chongqing">Chongqing (重庆)</option>
+              <option value="Xi'an">Xi'an (西安)</option>
+              <option value="Nanjing">Nanjing (南京)</option>
+              <option value="Suzhou">Suzhou (苏州)</option>
+              <option value="Hong Kong">Hong Kong (香港)</option>
+              <option value="Tokyo">Tokyo (东京)</option>
+              <option value="Seoul">Seoul (首尔)</option>
+              <option value="Bangkok">Bangkok (曼谷)</option>
+              <option value="__custom__">Other city...</option>
+            </select>
+          </div>
+          <div id="customCityWrap" class="hidden">
+            <label for="customCityInput">Custom City Name</label>
+            <input id="customCityInput" type="text" placeholder="e.g., Kunming, Dali, 武汉..." />
+          </div>
+          <div>
+            <label for="neighborhoodInput">Neighborhood / Landmark (optional)</label>
+            <input id="neighborhoodInput" type="text" placeholder="e.g., French Concession, Sanlitun, Taikoo Li" />
+          </div>
+          <div>
+            <label for="sortSelect">Sort By</label>
+            <select id="sortSelect">
+              <option value="relevance">Relevance</option>
+              <option value="rating">Highest Rated</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+            </select>
+          </div>
+          <div>
+            <label for="modeSelect">Search Mode</label>
+            <select id="modeSelect">
+              <option value="places">Places &amp; Shops</option>
+              <option value="lists">Must-Eat Lists &amp; Guides</option>
+            </select>
+          </div>
+          <div class="full actions-row">
+            <button id="searchSubmitBtn" class="btn primary" type="submit">Search Dianping</button>
+          </div>
+        </form>
+
+        <div class="chips" aria-label="Quick search ideas">
+          <button class="chip" data-q="hotpot" type="button">Hotpot</button>
+          <button class="chip" data-q="dim sum" type="button">Dim Sum</button>
+          <button class="chip" data-q="peking duck" type="button">Peking Duck</button>
+          <button class="chip" data-q="specialty coffee" type="button">Specialty Coffee</button>
+          <button class="chip" data-q="shopping mall" type="button">Shopping Mall</button>
+          <button class="chip" data-q="massage" type="button">Massage &amp; Spa</button>
+          <button class="chip" data-q="must eat" data-mode="lists" type="button">Must-Eat List</button>
+        </div>
+      </section>
+
+      <!-- Inspect Link Tab -->
+      <section id="inspectPanel" class="panel hidden">
+        <form id="inspectForm">
+          <label for="shopInput">Paste Dianping Share Text, URL, or Shop ID (no API key needed)</label>
+          <textarea
+            id="shopInput"
+            rows="2"
+            placeholder="e.g., https://m.dianping.com/shop/1445650343 or 1445650343 or dpurl.cn short link..."
+            required
+          ></textarea>
+          <div class="actions-row">
+            <button id="inspectSubmitBtn" class="btn primary" type="submit">Inspect Place</button>
+            <button class="btn small sample-btn" data-id="1445650343" type="button">Sample: Shanghai Hotpot</button>
+            <button class="btn small sample-btn" data-id="i7ikwWIlFBEo4RXF" type="button">Sample: Chengdu Hotpot</button>
+          </div>
+        </form>
+      </section>
+
+      <div id="resultsMeta" class="meta-bar hidden"></div>
+      <div id="resultsContainer" class="cards"></div>
+
+      <div class="mcp-box">
+        <strong>Remote MCP Endpoint (for Claude, Gemini, Antigravity, Cursor):</strong>
+        <div class="mcp-url">
+          <code id="mcpEndpointCode"></code>
+          <button id="copyMcpBtn" class="btn small" type="button">Copy MCP URL</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      const els = {
+        statusDot: document.getElementById("statusDot"),
+        statusText: document.getElementById("statusText"),
+        authBanner: document.getElementById("authBanner"),
+        tokenInput: document.getElementById("tokenInput"),
+        saveTokenBtn: document.getElementById("saveTokenBtn"),
+        configBanner: document.getElementById("configBanner"),
+        tabSearchBtn: document.getElementById("tabSearchBtn"),
+        tabInspectBtn: document.getElementById("tabInspectBtn"),
+        searchPanel: document.getElementById("searchPanel"),
+        inspectPanel: document.getElementById("inspectPanel"),
+        searchForm: document.getElementById("searchForm"),
+        queryInput: document.getElementById("queryInput"),
+        citySelect: document.getElementById("citySelect"),
+        customCityWrap: document.getElementById("customCityWrap"),
+        customCityInput: document.getElementById("customCityInput"),
+        neighborhoodInput: document.getElementById("neighborhoodInput"),
+        sortSelect: document.getElementById("sortSelect"),
+        modeSelect: document.getElementById("modeSelect"),
+        searchSubmitBtn: document.getElementById("searchSubmitBtn"),
+        inspectForm: document.getElementById("inspectForm"),
+        shopInput: document.getElementById("shopInput"),
+        inspectSubmitBtn: document.getElementById("inspectSubmitBtn"),
+        resultsMeta: document.getElementById("resultsMeta"),
+        resultsContainer: document.getElementById("resultsContainer"),
+        mcpEndpointCode: document.getElementById("mcpEndpointCode"),
+        copyMcpBtn: document.getElementById("copyMcpBtn"),
+        toast: document.getElementById("toast"),
+      };
+
+      const mcpUrl = `${window.location.origin}/api/mcp`;
+      els.mcpEndpointCode.textContent = mcpUrl;
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        setTimeout(() => els.toast.classList.remove("show"), 2000);
+      }
+
+      async function copyText(text, label = "Copied") {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(`${label}: ${text}`);
+        } catch {
+          showToast("Copy failed");
+        }
+      }
+
+      function getToken() {
+        return localStorage.getItem("dp_mcp_token") || "";
+      }
+
+      function authHeaders() {
+        const t = getToken();
+        return t ? { Authorization: `Bearer ${t}` } : {};
+      }
+
+      function safeHref(url) {
+        if (!url) return null;
+        try {
+          const u = new URL(url);
+          if (u.protocol === "https:" || u.protocol === "http:" || u.protocol === "dianping:") {
+            return u.toString();
+          }
+        } catch {
+          return null;
+        }
+        return null;
+      }
+
+      function el(tag, attrs = {}, children = []) {
+        const node = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (k === "class") node.className = v;
+          else if (k === "text") node.textContent = v;
+          else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+          else if (v !== undefined && v !== null) node.setAttribute(k, v);
+        }
+        for (const child of children) {
+          if (typeof child === "string") node.appendChild(document.createTextNode(child));
+          else if (child) node.appendChild(child);
+        }
+        return node;
+      }
+
+      function renderPlaceCard(place) {
+        if (place.enrichmentError) {
+          return el("article", { class: "place-card" }, [
+            el("div", { class: "card-title-row" }, [
+              el("h3", { class: "place-name", text: place.name || `Shop ${place.shopId}` }),
+              el("span", { class: "pill warn", text: "Search match only" }),
+            ]),
+            place.searchSnippet ? el("div", { class: "subline", text: place.searchSnippet }) : null,
+            el("div", { class: "hint", text: `Live details note: ${place.enrichmentError}` }),
+            el("div", { class: "links-row" }, [
+              place.links?.dianpingWeb
+                ? el("a", { class: "btn small", href: safeHref(place.links.dianpingWeb), target: "_blank", rel: "noopener", text: "Open Dianping" })
+                : null,
+            ]),
+          ]);
+        }
+
+        const headerChildren = [el("h3", { class: "place-name", text: place.name })];
+        if (place.rating !== null && place.rating !== undefined) {
+          headerChildren.push(el("span", { class: "pill rating", text: `★ ${place.rating}` }));
+        }
+        if (place.priceText) {
+          headerChildren.push(el("span", { class: "pill", text: place.priceText }));
+        }
+        if (place.status) {
+          const cls = place.isClosed ? "pill closed" : place.status === "Open" ? "pill open" : "pill warn";
+          headerChildren.push(el("span", { class: cls, text: place.status }));
+        }
+        headerChildren.push(
+          el("button", {
+            class: "btn small",
+            type: "button",
+            text: "Copy 中文",
+            onclick: () => copyText(place.name, "Copied name"),
+          })
+        );
+
+        const subBits = [place.category, place.neighborhood].filter(Boolean).join(" · ");
+        const subScoreParts = [];
+        if (place.subScores) {
+          if (typeof place.subScores.taste === "number") subScoreParts.push(`Taste ${place.subScores.taste}`);
+          if (typeof place.subScores.selection === "number") subScoreParts.push(`Selection ${place.subScores.selection}`);
+          if (typeof place.subScores.effectiveness === "number") subScoreParts.push(`Effectiveness ${place.subScores.effectiveness}`);
+          if (typeof place.subScores.ambiance === "number") subScoreParts.push(`Ambiance ${place.subScores.ambiance}`);
+          if (typeof place.subScores.service === "number") subScoreParts.push(`Service ${place.subScores.service}`);
+          if (typeof place.subScores.staff === "number") subScoreParts.push(`Staff ${place.subScores.staff}`);
+          if (typeof place.subScores.value === "number") subScoreParts.push(`Value ${place.subScores.value}`);
+        }
+
+        const titleWrap = el("div", { style: "flex:1; min-width:0;" }, [
+          el("div", { class: "card-title-row" }, headerChildren),
+          subBits ? el("div", { class: "subline", text: subBits }) : null,
+          subScoreParts.length ? el("div", { class: "subline", text: subScoreParts.join(" · ") }) : null,
+          place.rankBadge ? el("div", { style: "margin-top:6px" }, [el("span", { class: "pill rank", text: place.rankBadge })]) : null,
+        ]);
+
+        const topRow = el("div", { class: "card-top" }, [
+          place.coverImage && safeHref(place.coverImage)
+            ? el("img", { class: "thumb", src: safeHref(place.coverImage), alt: place.name, loading: "lazy", referrerpolicy: "no-referrer" })
+            : null,
+          titleWrap,
+        ]);
+
+        const details = [];
+        if (place.openingHours) {
+          details.push(el("div", { class: "subline", text: `Hours: ${place.openingHours}` }));
+        }
+        if (place.address) {
+          details.push(
+            el("div", {
+              class: "subline",
+              text: `Address: ${place.address}${place.addressMasked ? " (street tail masked — use Apple/AMap below for exact pin)" : ""}`,
+            })
+          );
+        }
+
+        let dishesEl = null;
+        if (Array.isArray(place.topDishes) && place.topDishes.length > 0) {
+          dishesEl = el("div", {}, [
+            el("div", { class: "hint", text: "Top recommended dishes (tap to copy Chinese for ordering):", style: "margin-bottom:5px" }),
+            el(
+              "div",
+              { class: "dishes" },
+              place.topDishes.slice(0, 8).map((d) =>
+                el("button", {
+                  class: "dish-tag",
+                  type: "button",
+                  text: d.recommendCount ? `${d.name} (${d.recommendCount})` : d.name,
+                  onclick: () => copyText(d.name, "Copied dish"),
+                })
+              )
+            ),
+          ]);
+        }
+
+        const linkBtns = [];
+        const addLink = (label, url, primary = false) => {
+          const safe = safeHref(url);
+          if (!safe) return;
+          linkBtns.push(
+            el("a", {
+              class: `btn small${primary ? " primary" : ""}`,
+              href: safe,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              text: label,
+            })
+          );
+        };
+        addLink("Apple Maps", place.links?.appleMaps, true);
+        addLink("AMap (高德)", place.links?.amap);
+        addLink("Google Maps", place.links?.googleMaps);
+        addLink("Open Dianping", place.links?.dianpingWeb);
+
+        return el("article", { class: "place-card" }, [
+          topRow,
+          ...details,
+          dishesEl,
+          el("div", { class: "links-row" }, linkBtns),
+        ]);
+      }
+
+      function renderGuideCard(guide) {
+        return el("article", { class: "place-card" }, [
+          el("div", { class: "card-title-row" }, [
+            el("h3", { class: "place-name", text: guide.title }),
+            el("span", { class: "pill rank", text: guide.kind || "list" }),
+          ]),
+          guide.snippet ? el("div", { class: "subline", text: guide.snippet }) : null,
+          el("div", { class: "links-row" }, [
+            safeHref(guide.url)
+              ? el("a", { class: "btn small primary", href: safeHref(guide.url), target: "_blank", rel: "noopener noreferrer", text: "Open List / Guide" })
+              : null,
+          ]),
+        ]);
+      }
+
+      async function checkHealth() {
+        try {
+          const res = await fetch("/api/health", { headers: authHeaders() });
+          const data = await res.json();
+          if (data.authEnabled && !data.authorized) {
+            els.authBanner.classList.remove("hidden");
+          } else {
+            els.authBanner.classList.add("hidden");
+          }
+          if (data.providers?.length > 0) {
+            els.statusDot.className = "dot ok";
+            els.statusText.textContent = `Ready (${data.providers.join(", ")})`;
+            els.configBanner.classList.add("hidden");
+          } else {
+            els.statusDot.className = "dot warn";
+            els.statusText.textContent = "Link Lookup Ready (Search API key needed)";
+            els.configBanner.classList.remove("hidden");
+          }
+        } catch {
+          els.statusDot.className = "dot";
+          els.statusText.textContent = "Server unreachable";
+        }
+      }
+
+      function switchTab(tab) {
+        const isSearch = tab === "search";
+        els.tabSearchBtn.classList.toggle("active", isSearch);
+        els.tabInspectBtn.classList.toggle("active", !isSearch);
+        els.searchPanel.classList.toggle("hidden", !isSearch);
+        els.inspectPanel.classList.toggle("hidden", isSearch);
+      }
+
+      els.tabSearchBtn.addEventListener("click", () => switchTab("search"));
+      els.tabInspectBtn.addEventListener("click", () => switchTab("inspect"));
+
+      els.citySelect.addEventListener("change", () => {
+        els.customCityWrap.classList.toggle("hidden", els.citySelect.value !== "__custom__");
+      });
+
+      els.saveTokenBtn.addEventListener("click", () => {
+        localStorage.setItem("dp_mcp_token", els.tokenInput.value.trim());
+        checkHealth();
+        showToast("Token saved");
+      });
+
+      els.copyMcpBtn.addEventListener("click", () => copyText(mcpUrl, "MCP URL copied"));
+
+      document.querySelectorAll(".chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          els.queryInput.value = chip.dataset.q || "";
+          els.modeSelect.value = chip.dataset.mode || "places";
+          els.searchForm.requestSubmit();
+        });
+      });
+
+      document.querySelectorAll(".sample-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          els.shopInput.value = `https://m.dianping.com/shop/${btn.dataset.id}`;
+          els.inspectForm.requestSubmit();
+        });
+      });
+
+      els.searchForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const city =
+          els.citySelect.value === "__custom__" ? els.customCityInput.value.trim() || "Shanghai" : els.citySelect.value;
+        const params = new URLSearchParams({
+          q: els.queryInput.value.trim(),
+          city,
+          neighborhood: els.neighborhoodInput.value.trim(),
+          sortBy: els.sortSelect.value,
+          mode: els.modeSelect.value,
+          limit: "8",
+        });
+
+        els.searchSubmitBtn.disabled = true;
+        els.resultsMeta.classList.remove("hidden");
+        els.resultsMeta.textContent = "Searching Dianping and fetching live ratings & dishes...";
+        els.resultsContainer.innerHTML = "";
+
+        try {
+          const res = await fetch(`/api/search?${params.toString()}`, { headers: authHeaders() });
+          const data = await res.json();
+          if (!res.ok || data.error) {
+            els.resultsMeta.textContent = data.error || `Error (${res.status})`;
+            if (data.setupInstructions) {
+              els.resultsContainer.appendChild(
+                el("div", { class: "banner", text: data.setupInstructions })
+              );
+            }
+            return;
+          }
+
+          if (els.modeSelect.value === "lists") {
+            els.resultsMeta.textContent = `Showing ${data.listsAndGuides?.length || 0} lists/guides & ${data.featuredShops?.length || 0} featured places in ${data.city?.en || city} (via ${data.providerUsed})`;
+            for (const shop of data.featuredShops || []) {
+              els.resultsContainer.appendChild(renderPlaceCard(shop));
+            }
+            for (const g of data.listsAndGuides || []) {
+              els.resultsContainer.appendChild(renderGuideCard(g));
+            }
+            return;
+          }
+
+          els.resultsMeta.textContent = `Found ${data.count} place(s) in ${data.city?.en || city} (${data.translatedQuery}) via ${data.providerUsed}${data.filteredClosedCount ? ` · hid ${data.filteredClosedCount} closed` : ""}`;
+          if (!data.places?.length) {
+            els.resultsContainer.appendChild(
+              el("div", { class: "banner", text: "No direct Dianping shop pages matched. Try a broader query or switch Search Mode to Must-Eat Lists & Guides." })
+            );
+          }
+          for (const place of data.places || []) {
+            els.resultsContainer.appendChild(renderPlaceCard(place));
+          }
+          for (const g of data.relatedGuides || []) {
+            els.resultsContainer.appendChild(renderGuideCard(g));
+          }
+        } catch (err) {
+          els.resultsMeta.textContent = `Request failed: ${err.message}`;
+        } finally {
+          els.searchSubmitBtn.disabled = false;
+        }
+      });
+
+      els.inspectForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = els.shopInput.value.trim();
+        if (!id) return;
+
+        els.inspectSubmitBtn.disabled = true;
+        els.resultsMeta.classList.remove("hidden");
+        els.resultsMeta.textContent = "Fetching live Dianping shop details...";
+        els.resultsContainer.innerHTML = "";
+
+        try {
+          const res = await fetch(`/api/shop?id=${encodeURIComponent(id)}`, { headers: authHeaders() });
+          const data = await res.json();
+          if (!res.ok || data.error) {
+            els.resultsMeta.textContent = data.error || `Error (${res.status})`;
+            return;
+          }
+          els.resultsMeta.textContent = `Live snapshot from Dianping (fetched ${new Date(data.fetchedAt).toLocaleTimeString()})`;
+          els.resultsContainer.appendChild(renderPlaceCard(data));
+        } catch (err) {
+          els.resultsMeta.textContent = `Request failed: ${err.message}`;
+        } finally {
+          els.inspectSubmitBtn.disabled = false;
+        }
+      });
+
+      checkHealth();
+    </script>
+  </body>
+</html>
