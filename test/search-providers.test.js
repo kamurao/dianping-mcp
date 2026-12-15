@@ -41,13 +41,17 @@ test("searchDianpingPlaces returns clear setup guidance when zero keys are confi
   assert.match(res.setupInstructions, /SERPER_API_KEY/);
 });
 
-test("searchDianpingPlaces deduplicates /photos URLs, filters closed shops, and sorts by rating or price", async () => {
+test("searchDianpingPlaces deduplicates /photos URLs, ignores non-dianping domains, filters closed shops, and sorts by rating", async () => {
   clearShopCache();
-  const mockFetch = async (url) => {
+  const serperQueries = [];
+  const mockFetch = async (url, init) => {
     if (url === "https://google.serper.dev/search") {
+      const payload = JSON.parse(init.body);
+      serperQueries.push(payload.q);
       return new Response(
         JSON.stringify({
           organic: [
+            { title: "Unrelated site", link: "https://example.com/shop/999999", snippet: "ignore me" },
             { title: "Store A photos p1", link: "https://www.dianping.com/shop/111111/photos?pg=1", snippet: "s1" },
             { title: "Store A photos p2", link: "https://www.dianping.com/shop/111111/photos?pg=2", snippet: "s2" },
             { title: "Store B closed", link: "https://www.dianping.com/shop/222222", snippet: "s3" },
@@ -72,6 +76,8 @@ test("searchDianpingPlaces deduplicates /photos URLs, filters closed shops, and 
     fetchImpl: mockFetch,
   });
 
+  assert.ok(serperQueries.length >= 1);
+  assert.ok(serperQueries.every((q) => q.startsWith("大众点评 ") && !q.includes("site:")));
   assert.equal(res.providerUsed, "serper");
   assert.equal(res.filteredClosedCount, 1);
   assert.equal(res.count, 2);
