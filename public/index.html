@@ -415,6 +415,58 @@
         padding-top: 4px;
       }
 
+      .btn.storefront {
+        background: var(--accent-soft);
+        color: var(--accent-dark);
+        border-color: rgba(255, 102, 36, 0.35);
+      }
+
+      .sf-drawer {
+        margin-top: 4px;
+        padding-top: 10px;
+        border-top: 1px dashed var(--border);
+      }
+
+      .sf-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 6px;
+      }
+
+      @media (max-width: 520px) {
+        .sf-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .sf-tile {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        background: #faf8f4;
+        text-decoration: none;
+        color: inherit;
+        display: block;
+      }
+
+      .sf-tile img {
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        display: block;
+        background: #efeae2;
+      }
+
+      .sf-caption {
+        padding: 5px 8px;
+        font-size: 0.76rem;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
       .hint {
         font-size: 0.78rem;
         color: var(--muted);
@@ -834,7 +886,87 @@
           ]);
         }
 
-        const linkBtns = [];
+        const sfDrawer = el("div", { class: "sf-drawer hidden" });
+        const sfContent = el("div");
+        sfDrawer.appendChild(el("div", { class: "hint", text: "Street-level storefront photos (门头) — tap any photo to open full size:" }));
+        sfDrawer.appendChild(sfContent);
+
+        let sfLoaded = false;
+        const sfBtn = el("button", {
+          class: "btn small storefront",
+          type: "button",
+          text: "📷 Storefront (门头)",
+          onclick: async () => {
+            if (sfLoaded) {
+              sfDrawer.classList.toggle("hidden");
+              return;
+            }
+            sfBtn.disabled = true;
+            sfBtn.textContent = "Loading 门头...";
+            sfDrawer.classList.remove("hidden");
+            sfContent.innerHTML = "";
+            sfContent.appendChild(el("div", { class: "subline", text: "Fetching street-level storefront photos..." }));
+            try {
+              const cityVal =
+                place.cityName ||
+                (els.citySelect.value === "__custom__" ? els.customCityInput.value.trim() : els.citySelect.value) ||
+                "Shanghai";
+              const sfParams = new URLSearchParams({
+                name: place.name || "",
+                city: cityVal.split(" (")[0],
+                neighborhood: place.neighborhood || "",
+                shopId: place.shopId || "",
+                limit: "4",
+              });
+              const r = await fetch(`/api/storefront?${sfParams.toString()}`, { headers: authHeaders() });
+              const d = await r.json();
+              sfContent.innerHTML = "";
+              if (!r.ok || d.error || !d.photos?.length) {
+                sfContent.appendChild(
+                  el("div", { class: "subline", text: d.error || "No storefront photos found for this place." })
+                );
+              } else {
+                sfLoaded = true;
+                sfContent.appendChild(
+                  el(
+                    "div",
+                    { class: "sf-grid" },
+                    d.photos.map((photo) => {
+                      const img = el("img", {
+                        src: safeHref(photo.displayUrl) || safeHref(photo.thumbnailUrl) || "",
+                        alt: photo.title || place.name,
+                        loading: "lazy",
+                        referrerpolicy: "no-referrer",
+                      });
+                      img.addEventListener("error", () => {
+                        const fb = safeHref(photo.thumbnailUrl);
+                        if (fb && img.src !== fb) img.src = fb;
+                      });
+                      return el(
+                        "a",
+                        {
+                          class: "sf-tile",
+                          href: safeHref(photo.imageUrl || photo.sourcePageUrl || photo.displayUrl) || "#",
+                          target: "_blank",
+                          rel: "noopener noreferrer",
+                        },
+                        [img, el("div", { class: "sf-caption", text: photo.title || photo.source || "Storefront" })]
+                      );
+                    })
+                  )
+                );
+              }
+            } catch (err) {
+              sfContent.innerHTML = "";
+              sfContent.appendChild(el("div", { class: "subline", text: `Storefront lookup failed: ${err.message}` }));
+            } finally {
+              sfBtn.disabled = false;
+              sfBtn.textContent = "📷 Storefront (门头)";
+            }
+          },
+        });
+
+        const linkBtns = [sfBtn];
         const addLink = (label, url, primary = false) => {
           const safe = safeHref(url);
           if (!safe) return;
@@ -859,6 +991,7 @@
           ...details,
           dishesEl,
           el("div", { class: "links-row" }, linkBtns),
+          sfDrawer,
         ]);
       }
 

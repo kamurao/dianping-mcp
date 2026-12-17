@@ -50,11 +50,28 @@ async function startTestServer(handler) {
   };
 }
 
-test("StreamableHTTP MCP server exposes 5 tools and executes check_dianping_status & get_dianping_shop", async () => {
+test("StreamableHTTP MCP server exposes 6 tools, MCP Apps UI resource, and executes status, shop & storefront lookups", async () => {
   clearShopCache();
   const mockFetch = async (url) => {
     if (url.includes("/shop/1445650343")) {
       return new Response(makeMobileHtml("卿庭·鲜货火锅"), { status: 200 });
+    }
+    if (url === "https://google.serper.dev/images") {
+      return new Response(
+        JSON.stringify({
+          images: [
+            {
+              title: "卿庭鲜货火锅上海门头实拍",
+              imageUrl: "https://cdn.example.com/front.jpg",
+              thumbnailUrl: "https://encrypted-tbn0.gstatic.com/images?q=front",
+              imageWidth: 900,
+              imageHeight: 600,
+              link: "https://example.com/post",
+            },
+          ],
+        }),
+        { status: 200 }
+      );
     }
     throw new Error(`Unexpected fetch ${url}`);
   };
@@ -76,20 +93,42 @@ test("StreamableHTTP MCP server exposes 5 tools and executes check_dianping_stat
       "check_dianping_status",
       "compare_dianping_shops",
       "get_dianping_shop",
+      "get_shop_storefront",
       "search_dianping",
       "search_dianping_lists",
     ]);
+
+    const searchTool = listed.tools.find((t) => t.name === "search_dianping");
+    assert.equal(searchTool._meta?.ui?.resourceUri, "ui://dianping/explorer.html");
+
+    const resources = await client.listResources();
+    assert.ok(resources.resources.some((r) => r.uri === "ui://dianping/explorer.html"));
+
+    const uiResource = await client.readResource({ uri: "ui://dianping/explorer.html" });
+    assert.equal(uiResource.contents[0].mimeType, "text/html;profile=mcp-app");
+    assert.ok(uiResource.contents[0].text.includes("ui/notifications/tool-result"));
+    assert.ok(uiResource.contents[0]._meta?.ui?.csp?.resourceDomains?.includes("https://dianping-mcp.vercel.app"));
 
     const statusRes = await client.callTool({ name: "check_dianping_status", arguments: { cityQuery: "Chengdu" } });
     const statusText = statusRes.content[0].text;
     assert.match(statusText, /serper/);
     assert.match(statusText, /成都/);
+    assert.match(statusText, /ui:\/\/dianping\/explorer\.html/);
 
     const shopRes = await client.callTool({ name: "get_dianping_shop", arguments: { shop: "1445650343" } });
     const shopText = shopRes.content[0].text;
     assert.match(shopText, /卿庭·鲜货火锅/);
     assert.match(shopText, /4\.7/);
     assert.match(shopText, /鲜切黄牛吊龙/);
+    assert.equal(shopRes.structuredContent?.name, "卿庭·鲜货火锅(上海首店)");
+
+    const sfRes = await client.callTool({
+      name: "get_shop_storefront",
+      arguments: { shopName: "卿庭·鲜货火锅", city: "Shanghai" },
+    });
+    assert.equal(sfRes.structuredContent?.mode, "storefront");
+    assert.equal(sfRes.structuredContent?.count, 1);
+    assert.match(sfRes.content[0].text, /!\[卿庭·鲜货火锅 storefront 1\]/);
   } finally {
     await transport.close().catch(() => {});
     await client.close().catch(() => {});
@@ -131,8 +170,9 @@ test("MCP endpoint handles OPTIONS CORS, GET info, MCP_AUTH_TOKEN, and pre-parse
     assert.equal(getRes.status, 200);
     const meta = await getRes.json();
     assert.equal(meta.name, "dianping-mcp");
-    assert.equal(meta.version, "2.0.0");
-    assert.equal(meta.tools.length, 5);
+    assert.equal(meta.version, "2.1.0");
+    assert.equal(meta.mcpApps, true);
+    assert.equal(meta.tools.length, 6);
 
     // 4. Query param `?token=` works with pre-parsed req.body and minimal Accept header
     const initRes = await fetch(`${baseUrl}/preparsed?token=${secret}`, {
@@ -155,7 +195,7 @@ test("MCP endpoint handles OPTIONS CORS, GET info, MCP_AUTH_TOKEN, and pre-parse
     assert.equal(initRes.status, 200);
     const initJson = await initRes.json();
     assert.equal(initJson.result.serverInfo.name, "dianping-mcp");
-    assert.equal(initJson.result.serverInfo.version, "2.0.0");
+    assert.equal(initJson.result.serverInfo.version, "2.1.0");
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

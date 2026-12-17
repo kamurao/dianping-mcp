@@ -6,6 +6,7 @@ import { getConfiguredProviders } from "../lib/search-providers.js";
 const TOOL_NAMES = [
   "search_dianping",
   "get_dianping_shop",
+  "get_shop_storefront",
   "compare_dianping_shops",
   "search_dianping_lists",
   "check_dianping_status",
@@ -74,9 +75,10 @@ export function createMcpHttpHandler({ env = process.env, fetchImpl = fetch } = 
         res.end(
           JSON.stringify({
             name: "dianping-mcp",
-            version: "2.0.0",
+            version: "2.1.0",
             transport: "streamable-http",
             stateless: true,
+            mcpApps: true,
             endpoint: "/api/mcp",
             status: "ready",
             providers: providerStatus.providers,

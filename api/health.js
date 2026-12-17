@@ -20,7 +20,8 @@ export default async function handler(req, res) {
     JSON.stringify({
       ok: true,
       name: "dianping-mcp",
-      version: "2.0.0",
+      version: "2.1.0",
+      mcpApps: true,
       providers: status.providers,
       hasSearchApi: status.hasSearchApi,
       hasDianpingCookie: status.hasDianpingCookie,
@@ -31,6 +32,8 @@ export default async function handler(req, res) {
         mcpAlias: "/mcp",
         search: "/api/search",
         shop: "/api/shop",
+        storefront: "/api/storefront",
+        img: "/api/img",
       },
     })
   );
