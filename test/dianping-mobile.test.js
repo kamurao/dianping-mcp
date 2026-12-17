@@ -5,7 +5,9 @@ import {
   extractShopId,
   extractXhrCache,
   fetchDianpingShop,
+  fetchDianpingShopsBatch,
   isAllowedDianpingHost,
+  isShopEnrichmentCoolingDown,
   parseMobileShopHtml,
   resolveShopId,
 } from "../lib/dianping-mobile.js";
@@ -76,13 +78,14 @@ test("extractXhrCache handles trailing JS, nested braces, and braces inside stri
   });
 });
 
-test("parseMobileShopHtml extracts open food shop, closed shop, and non-food store accurately", () => {
+test("parseMobileShopHtml extracts open food shop, outside-hours note, closed shop, and non-food store accurately", () => {
   const openHtml = makeMobileHtml({
     "GET_//mapi.dianping.com/mapi/base/unify/shop.bin?id=1": {
       data: {
         id: 1445650343,
         name: "卿庭·鲜货火锅",
         branchName: "上海首店",
+        altName: "QingTing Hotpot",
         categoryName: "火锅",
         regionName: "静安寺商圈",
         cityId: 1,
@@ -118,6 +121,10 @@ test("parseMobileShopHtml extracts open food shop, closed shop, and non-food sto
 
   const openShop = parseMobileShopHtml(openHtml, "1445650343");
   assert.equal(openShop.name, "卿庭·鲜货火锅(上海首店)");
+  assert.equal(openShop.altName, "QingTing Hotpot");
+  assert.equal(openShop.cityName, "Shanghai (上海)");
+  assert.equal(openShop.photoCountNum, 100000);
+  assert.equal(openShop.dataSource, "dianping_live");
   assert.equal(openShop.rating, 4.7);
   assert.equal(openShop.avgPriceCny, 130);
   assert.equal(openShop.status, "Open");
@@ -128,6 +135,21 @@ test("parseMobileShopHtml extracts open food shop, closed shop, and non-food sto
   assert.equal(openShop.topDishes[0].name, "鲜切黄牛吊龙");
   assert.ok(openShop.coordinates.gcj02.lat === 31.22569);
   assert.ok(openShop.links.googleMaps.includes("google.com/maps"));
+
+  const outsideHoursHtml = makeMobileHtml({
+    "GET_//mapi.dianping.com/mapi/base/unify/shop.bin?id=9": {
+      data: {
+        name: "深夜面馆",
+        cityId: 1,
+        shopPowerRate: "4.6",
+        bizStatusTime: { bizStatus: "休息中" },
+      },
+    },
+  });
+  const outsideShop = parseMobileShopHtml(outsideHoursHtml, "999111");
+  assert.equal(outsideShop.status, "Closed (Outside Hours)");
+  assert.equal(outsideShop.isClosed, false);
+  assert.match(outsideShop.statusNote || "", /UTC\+8/);
 
   const closedHtml = makeMobileHtml({
     "GET_//mapi.dianping.com/mapi/base/unify/shop.bin?id=2": {
@@ -197,4 +219,43 @@ test("fetchDianpingShop caches successful fetches and retries once on socket res
   const second = await fetchDianpingShop("1445650343", { fetchImpl: mockFetch });
   assert.equal(second.cached, true);
   assert.equal(calls, 2);
+});
+
+test("fetchDianpingShopsBatch activates cooldown circuit-breaker on verification redirect and aborts remaining fetches", async () => {
+  clearShopCache();
+  assert.equal(isShopEnrichmentCoolingDown(), false);
+
+  let networkCalls = 0;
+  const blockedFetch = async () => {
+    networkCalls++;
+    return new Response("", {
+      status: 302,
+      headers: { location: "https://verify.meituan.com/v2/app/general_page?action=spiderindefence" },
+    });
+  };
+
+  const batch = await fetchDianpingShopsBatch(["100001", "100002", "100003"], {
+    concurrency: 1,
+    staggerMs: 0,
+    fetchImpl: blockedFetch,
+    respectCooldown: true,
+  });
+
+  assert.equal(networkCalls, 1);
+  assert.equal(isShopEnrichmentCoolingDown(), true);
+  assert.equal(batch[0].error, "verification_required");
+  assert.equal(batch[1].error, "rate_limit_cooldown");
+  assert.equal(batch[2].error, "rate_limit_cooldown");
+
+  // Explicit single lookup (respectCooldown default false) clears cooldown on 200 OK
+  const okHtml = makeMobileHtml({
+    "GET_//mapi.dianping.com/mapi/base/unify/shop.bin?x=1": {
+      data: { name: "Recovered Shop", shopPowerRate: "4.8", bizStatusTime: { bizStatus: "营业中" } },
+    },
+  });
+  const recovered = await fetchDianpingShop("100099", {
+    fetchImpl: async () => new Response(okHtml, { status: 200 }),
+  });
+  assert.equal(recovered.name, "Recovered Shop");
+  assert.equal(isShopEnrichmentCoolingDown(), false);
 });

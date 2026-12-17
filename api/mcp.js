@@ -74,7 +74,7 @@ export function createMcpHttpHandler({ env = process.env, fetchImpl = fetch } = 
         res.end(
           JSON.stringify({
             name: "dianping-mcp",
-            version: "1.0.0",
+            version: "2.0.0",
             transport: "streamable-http",
             stateless: true,
             endpoint: "/api/mcp",

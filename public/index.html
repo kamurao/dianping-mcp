@@ -356,6 +356,31 @@
         color: #3730a3;
       }
 
+      .pill.must-eat {
+        background: #fef3c7;
+        color: #92400e;
+        border: 1px solid #f59e0b55;
+      }
+
+      .pill.black-pearl {
+        background: #1f2937;
+        color: #fde68a;
+      }
+
+      .pill.source {
+        background: #f1f5f9;
+        color: #475569;
+      }
+
+      .highlights {
+        font-size: 0.84rem;
+        color: #374151;
+        background: #faf8f4;
+        border-left: 3px solid var(--accent);
+        padding: 6px 10px;
+        border-radius: 0 8px 8px 0;
+      }
+
       .subline {
         font-size: 0.86rem;
         color: var(--muted);
@@ -688,16 +713,38 @@
           ]);
         }
 
-        const headerChildren = [el("h3", { class: "place-name", text: place.name })];
+        const displayName =
+          place.altName && !String(place.name || "").includes(place.altName)
+            ? `${place.name} (${place.altName})`
+            : place.name;
+        const headerChildren = [el("h3", { class: "place-name", text: displayName })];
+        if (place.mustEat) {
+          headerChildren.push(el("span", { class: "pill must-eat", text: "Must-Eat 必吃榜" }));
+        }
+        if (place.blackPearl) {
+          headerChildren.push(el("span", { class: "pill black-pearl", text: "Black Pearl 黑珍珠" }));
+        }
         if (place.rating !== null && place.rating !== undefined) {
           headerChildren.push(el("span", { class: "pill rating", text: `★ ${place.rating}` }));
+        } else if (typeof place.googleRating === "number") {
+          const rev = place.googleReviewCount ? ` (${place.googleReviewCount})` : "";
+          headerChildren.push(el("span", { class: "pill rating", text: `Google ★ ${place.googleRating}${rev}` }));
         }
         if (place.priceText) {
           headerChildren.push(el("span", { class: "pill", text: place.priceText }));
         }
-        if (place.status) {
+        if (place.status && place.status !== "Unknown") {
           const cls = place.isClosed ? "pill closed" : place.status === "Open" ? "pill open" : "pill warn";
-          headerChildren.push(el("span", { class: cls, text: place.status }));
+          headerChildren.push(
+            el("span", {
+              class: cls,
+              text: place.status,
+              title: place.statusNote || undefined,
+            })
+          );
+        }
+        if (place.dataSource === "google_places") {
+          headerChildren.push(el("span", { class: "pill source", text: "Google Places" }));
         }
         headerChildren.push(
           el("button", {
@@ -708,7 +755,14 @@
           })
         );
 
-        const subBits = [place.category, place.neighborhood].filter(Boolean).join(" · ");
+        const subBits = [
+          place.category,
+          place.neighborhood,
+          place.cityName,
+          place.favorCount ? `Saves: ${place.favorCount}` : place.photoCount ? `Photos: ${place.photoCount}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ");
         const subScoreParts = [];
         if (place.subScores) {
           if (typeof place.subScores.taste === "number") subScoreParts.push(`Taste ${place.subScores.taste}`);
@@ -738,13 +792,27 @@
         if (place.openingHours) {
           details.push(el("div", { class: "subline", text: `Hours: ${place.openingHours}` }));
         }
-        if (place.address) {
+        if (place.statusNote) {
+          details.push(el("div", { class: "hint", text: place.statusNote }));
+        }
+        if (place.unmaskedAddress) {
+          details.push(el("div", { class: "subline", text: `Address: ${place.unmaskedAddress}` }));
+        } else if (place.address) {
           details.push(
             el("div", {
               class: "subline",
               text: `Address: ${place.address}${place.addressMasked ? " (street tail masked — use Apple/AMap below for exact pin)" : ""}`,
             })
           );
+        }
+        if (Array.isArray(place.nearLandmarks) && place.nearLandmarks.length > 0) {
+          details.push(el("div", { class: "subline", text: `Near: ${place.nearLandmarks.join(", ")}` }));
+        }
+        if (place.branchInfo) {
+          details.push(el("div", { class: "hint", text: `Branches: ${place.branchInfo}` }));
+        }
+        if (Array.isArray(place.highlights) && place.highlights.length > 0) {
+          details.push(el("div", { class: "highlights", text: place.highlights.slice(0, 2).join(" · ") }));
         }
 
         let dishesEl = null;
@@ -784,6 +852,7 @@
         addLink("AMap (高德)", place.links?.amap);
         addLink("Google Maps", place.links?.googleMaps);
         addLink("Open Dianping", place.links?.dianpingWeb);
+        addLink("Search Dianping", place.links?.dianpingSearch);
 
         return el("article", { class: "place-card" }, [
           topRow,
@@ -847,6 +916,10 @@
         els.customCityWrap.classList.toggle("hidden", els.citySelect.value !== "__custom__");
       });
 
+      els.modeSelect.addEventListener("change", () => {
+        els.queryInput.required = els.modeSelect.value !== "lists";
+      });
+
       els.saveTokenBtn.addEventListener("click", () => {
         localStorage.setItem("dp_mcp_token", els.tokenInput.value.trim());
         checkHealth();
@@ -859,6 +932,7 @@
         chip.addEventListener("click", () => {
           els.queryInput.value = chip.dataset.q || "";
           els.modeSelect.value = chip.dataset.mode || "places";
+          els.queryInput.required = els.modeSelect.value !== "lists";
           els.searchForm.requestSubmit();
         });
       });
@@ -880,12 +954,12 @@
           neighborhood: els.neighborhoodInput.value.trim(),
           sortBy: els.sortSelect.value,
           mode: els.modeSelect.value,
-          limit: "8",
+          limit: "12",
         });
 
         els.searchSubmitBtn.disabled = true;
         els.resultsMeta.classList.remove("hidden");
-        els.resultsMeta.textContent = "Searching Dianping and fetching live ratings & dishes...";
+        els.resultsMeta.textContent = "Searching Dianping rankings, Must-Eat lists & live ratings...";
         els.resultsContainer.innerHTML = "";
 
         try {
@@ -901,8 +975,11 @@
             return;
           }
 
+          const sourcesStr = (data.sourcesUsed && data.sourcesUsed.length ? data.sourcesUsed.join(", ") : data.providerUsed) || "dianping";
+
           if (els.modeSelect.value === "lists") {
-            els.resultsMeta.textContent = `Showing ${data.listsAndGuides?.length || 0} lists/guides & ${data.featuredShops?.length || 0} featured places in ${data.city?.en || city} (via ${data.providerUsed})`;
+            const areaPart = data.neighborhood ? ` · ${data.neighborhood}` : "";
+            els.resultsMeta.textContent = `Showing ${data.featuredShops?.length || 0} featured places & ${data.listsAndGuides?.length || 0} lists/guides in ${data.city?.en || city}${areaPart} (via ${sourcesStr})`;
             for (const shop of data.featuredShops || []) {
               els.resultsContainer.appendChild(renderPlaceCard(shop));
             }
@@ -912,7 +989,12 @@
             return;
           }
 
-          els.resultsMeta.textContent = `Found ${data.count} place(s) in ${data.city?.en || city} (${data.translatedQuery}) via ${data.providerUsed}${data.filteredClosedCount ? ` · hid ${data.filteredClosedCount} closed` : ""}`;
+          const filterParts = [];
+          if (data.filteredClosedCount) filterParts.push(`hid ${data.filteredClosedCount} closed`);
+          if (data.filteredWrongCityCount) filterParts.push(`filtered ${data.filteredWrongCityCount} wrong-city`);
+          const filterSuffix = filterParts.length ? ` · ${filterParts.join(" · ")}` : "";
+
+          els.resultsMeta.textContent = `Found ${data.count} place(s) in ${data.city?.en || city} (${data.translatedQuery}) via ${sourcesStr}${filterSuffix}`;
           if (!data.places?.length) {
             els.resultsContainer.appendChild(
               el("div", { class: "banner", text: "No direct Dianping shop pages matched. Try a broader query or switch Search Mode to Must-Eat Lists & Guides." })

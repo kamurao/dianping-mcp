@@ -1,6 +1,6 @@
 {
   "name": "dianping-mcp",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "English-friendly Dianping (大众点评) remote MCP server & web finder for Vercel (Claude, Gemini, Antigravity)",
   "type": "module",
   "main": "./lib/mcp-server.js",

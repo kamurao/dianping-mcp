@@ -33,7 +33,7 @@ export default async function handler(req, res) {
     const city = url.searchParams.get("city") || "Shanghai";
     const neighborhood = url.searchParams.get("neighborhood") || "";
     const category = url.searchParams.get("category") || "";
-    const limit = Number(url.searchParams.get("limit") || "6");
+    const limit = Number(url.searchParams.get("limit") || "10");
     const sortBy = url.searchParams.get("sortBy") || "relevance";
     const includeClosed = url.searchParams.get("includeClosed") === "1" || url.searchParams.get("includeClosed") === "true";
 
@@ -41,6 +41,7 @@ export default async function handler(req, res) {
       const result = await searchDianpingLists({
         city,
         topic: q || "必吃榜",
+        neighborhood,
         limit,
       });
       res.statusCode = result.configured === false ? 503 : 200;

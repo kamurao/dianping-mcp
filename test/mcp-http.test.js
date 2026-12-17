@@ -131,6 +131,7 @@ test("MCP endpoint handles OPTIONS CORS, GET info, MCP_AUTH_TOKEN, and pre-parse
     assert.equal(getRes.status, 200);
     const meta = await getRes.json();
     assert.equal(meta.name, "dianping-mcp");
+    assert.equal(meta.version, "2.0.0");
     assert.equal(meta.tools.length, 5);
 
     // 4. Query param `?token=` works with pre-parsed req.body and minimal Accept header
@@ -154,6 +155,7 @@ test("MCP endpoint handles OPTIONS CORS, GET info, MCP_AUTH_TOKEN, and pre-parse
     assert.equal(initRes.status, 200);
     const initJson = await initRes.json();
     assert.equal(initJson.result.serverInfo.name, "dianping-mcp");
+    assert.equal(initJson.result.serverInfo.version, "2.0.0");
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
